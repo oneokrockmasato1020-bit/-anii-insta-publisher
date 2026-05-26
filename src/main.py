@@ -17,6 +17,20 @@ import shutil
 import sys
 from pathlib import Path
 
+# Windows のコンソール（cp932）で絵文字を print してもクラッシュしないように UTF-8 化
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
+# ローカル実行時のみ .env を自動ロード（GitHub Actions では env が既にセット済み）
+# override=True で、シェルに空文字で存在する場合も .env の値で上書きする
+try:
+    from dotenv import load_dotenv
+
+    load_dotenv(override=True)
+except ImportError:
+    pass
+
 from . import caption_writer, publisher, selector
 
 ROOT = Path(__file__).resolve().parent.parent
