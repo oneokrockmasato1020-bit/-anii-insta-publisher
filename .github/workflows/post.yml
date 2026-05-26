@@ -1,0 +1,59 @@
+name: ANIi Instagram Auto Post
+
+on:
+  schedule:
+    # 毎日 19:00 JST = 10:00 UTC
+    - cron: "0 10 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "photo | reel"
+        required: false
+        default: "photo"
+      dry_run:
+        description: "投稿せず生成だけ確認"
+        required: false
+        default: "false"
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # log.json と posted/ への移動結果を push するため
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Post to Instagram
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+        run: |
+          MODE="${{ github.event.inputs.mode || 'photo' }}"
+          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
+            python -m src.main --mode "$MODE" --dry-run
+          else
+            python -m src.main --mode "$MODE"
+          fi
+
+      - name: Commit log + archive
+        if: github.event.inputs.dry_run != 'true'
+        run: |
+          git config user.name "anii-bot"
+          git config user.email "anii-bot@users.noreply.github.com"
+          git add stock/log.json stock/queue stock/reels stock/posted
+          git diff --cached --quiet || git commit -m "post: $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push

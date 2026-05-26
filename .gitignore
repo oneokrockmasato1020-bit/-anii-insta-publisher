@@ -1,0 +1,15 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+
+# 投稿済みはリポジトリに残さない
+stock/posted/*
+!stock/posted/.gitkeep
+
+# queue / reels は GitHub raw URL で配信するためコミットする（除外しない）
+# テスト中などで肥大化したくない場合は下のコメントを外す:
+# stock/queue/*
+# !stock/queue/.gitkeep
+# stock/reels/*
+# !stock/reels/.gitkeep
